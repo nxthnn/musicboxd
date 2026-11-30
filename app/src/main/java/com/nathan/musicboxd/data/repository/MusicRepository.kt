@@ -6,6 +6,7 @@ import com.nathan.musicboxd.data.remote.dto.ReleaseDto
 import com.nathan.musicboxd.data.remote.dto.ReleaseGroupDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import retrofit2.HttpException
 
 data class AlbumSummary(
     val id: String,
@@ -36,7 +37,7 @@ class MusicRepository(
         if (query.isBlank()) return Result.success(emptyList())
 
         return try {
-            val response = api.searchReleaseGroups(query.trim())
+            val response = withRetryOnBusy { api.searchReleaseGroups(query.trim()) }
             Result.success(response.releaseGroups.orEmpty().map { it.toSummary() })
         } catch (e: CancellationException) {
             throw e
@@ -53,13 +54,23 @@ class MusicRepository(
                 .releases.orEmpty().firstOrNull()
                 ?: return Result.failure(IllegalStateException("No release found for this album."))
 
-            delay(1100) // stay under MusicBrainz's one-request-per-second limit
-
             Result.success(api.getRelease(release.id).toAlbumDetail())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+    private suspend fun <T> withRetryOnBusy(block: suspend () -> T): T {
+        var attempt = 0
+        while (true) {
+            try {
+                return block()
+            } catch (e: HttpException) {
+                if (e.code() != 503 || attempt >= 2) throw e
+                attempt++
+                delay(1500L * attempt)
+            }
         }
     }
 }

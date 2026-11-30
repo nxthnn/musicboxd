@@ -9,6 +9,7 @@ import com.nathan.musicboxd.data.repository.DiaryRepository
 import com.nathan.musicboxd.data.repository.MusicRepository
 import java.io.IOException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +45,7 @@ class AlbumDetailViewModel(application: Application) : AndroidViewModel(applicat
         loadedId = albumId
         job?.cancel()
         job = viewModelScope.launch {
+            delay(500)
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             repository.getAlbumDetail(albumId).fold(
                 onSuccess = { album -> _uiState.update { it.copy(isLoading = false, album = album) } },

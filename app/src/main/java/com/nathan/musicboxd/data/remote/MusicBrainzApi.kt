@@ -1,5 +1,6 @@
 package com.nathan.musicboxd.data.remote
 
+import android.os.SystemClock
 import com.nathan.musicboxd.data.remote.dto.ReleaseDto
 import com.nathan.musicboxd.data.remote.dto.ReleaseListResponse
 import com.nathan.musicboxd.data.remote.dto.ReleaseGroupSearchResponse
@@ -35,13 +36,26 @@ interface MusicBrainzApi {
 
     companion object {
         private const val BASE_URL = "https://musicbrainz.org/"
+        private const val MIN_INTERVAL_MS = 1100L
+
+        private val rateLock = Any()
+        private var lastRequestAt = 0L
 
         fun create(): MusicBrainzApi {
-            // MusicBrainz requires a User-Agent that identifies your app.
             val client = OkHttpClient.Builder()
                 .addInterceptor { chain ->
+                    val waitMs = synchronized(rateLock) {
+                        val now = SystemClock.elapsedRealtime()
+                        val elapsed = now - lastRequestAt
+                        val wait = if (lastRequestAt == 0L || elapsed >= MIN_INTERVAL_MS) 0L else (MIN_INTERVAL_MS - elapsed)
+                        lastRequestAt = now + wait
+                        wait
+                    }
+                    if (waitMs > 0) {
+                        Thread.sleep(waitMs)
+                    }
                     val request = chain.request().newBuilder()
-                        .header("User-Agent", "Musicboxd/1.0 (your-email@example.com)")
+                        .header("User-Agent", "Musicboxd/1.0 (nathanmorgan0912@gmail.com)")
                         .build()
                     chain.proceed(request)
                 }
