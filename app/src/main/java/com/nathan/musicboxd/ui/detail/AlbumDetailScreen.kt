@@ -26,6 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nathan.musicboxd.data.repository.Track
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import com.nathan.musicboxd.ui.components.coverArtUrl
 
 @Composable
 fun AlbumDetailScreen(
@@ -70,6 +77,16 @@ fun AlbumDetailScreen(
             ) {
                 val album = state.album!!
                 item {
+                    AsyncImage(
+                        model = coverArtUrl(albumId),
+                        contentDescription = "Cover of ${album.title}",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(200.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    )
+                    Spacer(Modifier.height(12.dp))
                     Text(album.title, style = MaterialTheme.typography.headlineSmall)
                     Text(album.artist, style = MaterialTheme.typography.titleMedium)
                     album.year?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

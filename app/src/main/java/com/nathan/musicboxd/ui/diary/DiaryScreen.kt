@@ -25,6 +25,16 @@ import com.nathan.musicboxd.data.local.DiaryEntry
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import com.nathan.musicboxd.ui.components.coverArtUrl
 
 @Composable
 fun DiaryScreen(
@@ -67,32 +77,47 @@ private fun DiaryItem(
     onDelete: () -> Unit
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
+        Row(
             modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalAlignment = Alignment.Top
         ) {
-            Text(entry.albumTitle, style = MaterialTheme.typography.titleMedium)
-            Text(entry.artist, style = MaterialTheme.typography.bodyMedium)
-            Row {
-                (1..5).forEach { star ->
-                    Text(
-                        text = if (star <= entry.rating) "★" else "☆",
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier
-                            .clickable { onRatingChange(star) }
-                            .padding(end = 2.dp)
-                    )
-                }
-            }
-            if (entry.note.isNotBlank()) {
-                Text(entry.note, style = MaterialTheme.typography.bodyMedium)
-            }
-            Text(
-                formatDate(entry.loggedAt),
-                style = MaterialTheme.typography.bodySmall
+            AsyncImage(
+                model = coverArtUrl(entry.albumId),
+                contentDescription = "Cover of ${entry.albumTitle}",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
             )
-            Button(onClick = onDelete) {
-                Text("Delete")
+            Spacer(Modifier.width(12.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(entry.albumTitle, style = MaterialTheme.typography.titleMedium)
+                Text(entry.artist, style = MaterialTheme.typography.bodyMedium)
+                Row {
+                    (1..5).forEach { star ->
+                        Text(
+                            text = if (star <= entry.rating) "★" else "☆",
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier
+                                .clickable { onRatingChange(star) }
+                                .padding(end = 2.dp)
+                        )
+                    }
+                }
+                if (entry.note.isNotBlank()) {
+                    Text(entry.note, style = MaterialTheme.typography.bodyMedium)
+                }
+                Text(
+                    formatDate(entry.loggedAt),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Button(onClick = onDelete) {
+                    Text("Delete")
+                }
             }
         }
     }
