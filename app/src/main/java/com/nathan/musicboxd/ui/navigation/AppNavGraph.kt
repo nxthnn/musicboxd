@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.nathan.musicboxd.ui.detail.AlbumDetailScreen
+import com.nathan.musicboxd.ui.diary.DiaryScreen
 import com.nathan.musicboxd.ui.search.SearchScreen
 
 @Composable
@@ -16,7 +17,8 @@ fun AppNavGraph() {
     NavHost(navController = navController, startDestination = Routes.SEARCH) {
         composable(Routes.SEARCH) {
             SearchScreen(
-                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) }
+                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
+                onDiaryClick = { navController.navigate(Routes.DIARY) }
             )
         }
         composable(
@@ -27,6 +29,9 @@ fun AppNavGraph() {
                 albumId = backStackEntry.arguments?.getString("albumId").orEmpty(),
                 onBack = { navController.popBackStack() }
             )
+        }
+        composable(Routes.DIARY) {
+            DiaryScreen(onBack = { navController.popBackStack() })
         }
     }
 }

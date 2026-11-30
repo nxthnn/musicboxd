@@ -1,5 +1,6 @@
 package com.nathan.musicboxd.ui.detail
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,11 +75,63 @@ fun AlbumDetailScreen(
                     album.year?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     Spacer(Modifier.height(12.dp))
                 }
+                item {
+                    LogListenSection(
+                        rating = state.rating,
+                        note = state.note,
+                        isSaving = state.isSaving,
+                        savedMessage = state.savedMessage,
+                        onRatingChange = viewModel::onRatingChange,
+                        onNoteChange = viewModel::onNoteChange,
+                        onSave = { viewModel.saveListen(albumId) }
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
                 items(album.tracks) { track ->
                     TrackRow(track)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LogListenSection(
+    rating: Int,
+    note: String,
+    isSaving: Boolean,
+    savedMessage: String?,
+    onRatingChange: (Int) -> Unit,
+    onNoteChange: (String) -> Unit,
+    onSave: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Log this listen", style = MaterialTheme.typography.titleMedium)
+
+        Row {
+            (1..5).forEach { star ->
+                Text(
+                    text = if (star <= rating) "★" else "☆",
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier
+                        .clickable { onRatingChange(star) }
+                        .padding(end = 4.dp)
+                )
+            }
+        }
+
+        OutlinedTextField(
+            value = note,
+            onValueChange = onNoteChange,
+            label = { Text("Note (optional)") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Button(onClick = onSave, enabled = !isSaving) {
+            Text(if (isSaving) "Saving..." else "Save to diary")
+        }
+
+        savedMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 

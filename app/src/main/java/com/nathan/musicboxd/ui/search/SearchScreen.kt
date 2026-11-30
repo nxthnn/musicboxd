@@ -26,6 +26,7 @@ import com.nathan.musicboxd.ui.components.AlbumCard
 @Composable
 fun SearchScreen(
     onAlbumClick: (String) -> Unit = {},
+    onDiaryClick: () -> Unit = {},
     viewModel: SearchViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -39,6 +40,11 @@ fun SearchScreen(
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(16.dp))
+
+        Button(onClick = onDiaryClick, modifier = Modifier.fillMaxWidth()) {
+            Text("My diary")
+        }
+        Spacer(Modifier.height(8.dp))
 
         when {
             state.isLoading -> Box(
