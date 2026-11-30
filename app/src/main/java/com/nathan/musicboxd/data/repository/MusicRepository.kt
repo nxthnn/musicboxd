@@ -1,16 +1,31 @@
 package com.nathan.musicboxd.data.repository
 
 import com.nathan.musicboxd.data.remote.MusicBrainzApi
+import com.nathan.musicboxd.data.remote.dto.ArtistCreditDto
+import com.nathan.musicboxd.data.remote.dto.ReleaseDto
 import com.nathan.musicboxd.data.remote.dto.ReleaseGroupDto
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
-// The app's own model, so screens never depend on the API's JSON shape.
 data class AlbumSummary(
     val id: String,
     val title: String,
     val artist: String,
     val year: String?,
     val type: String?
+)
+
+data class AlbumDetail(
+    val title: String,
+    val artist: String,
+    val year: String?,
+    val tracks: List<Track>
+)
+
+data class Track(
+    val number: Int,
+    val title: String,
+    val lengthSeconds: Long?
 )
 
 class MusicRepository(
@@ -24,9 +39,27 @@ class MusicRepository(
             val response = api.searchReleaseGroups(query.trim())
             Result.success(response.releaseGroups.orEmpty().map { it.toSummary() })
         } catch (e: CancellationException) {
-            throw e // let coroutine cancellation through
+            throw e
         } catch (e: Exception) {
-            Result.failure(e) // network errors, HTTP 503 rate limits, bad JSON
+            Result.failure(e)
+        }
+    }
+
+    // The album ID from search is a release-group ID. Find its first release,
+    // then load that release's tracks.
+    suspend fun getAlbumDetail(releaseGroupId: String): Result<AlbumDetail> {
+        return try {
+            val release = api.getReleasesForGroup(releaseGroupId)
+                .releases.orEmpty().firstOrNull()
+                ?: return Result.failure(IllegalStateException("No release found for this album."))
+
+            delay(1100) // stay under MusicBrainz's one-request-per-second limit
+
+            Result.success(api.getRelease(release.id).toAlbumDetail())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 }
@@ -34,9 +67,25 @@ class MusicRepository(
 private fun ReleaseGroupDto.toSummary() = AlbumSummary(
     id = id,
     title = title,
-    artist = artistCredit.orEmpty()
-        .joinToString("") { it.name + (it.joinPhrase ?: "") }
-        .ifBlank { "Unknown artist" },
+    artist = artistCredit.orEmpty().toArtistName(),
     year = firstReleaseDate?.take(4)?.takeIf { it.isNotBlank() },
     type = primaryType
 )
+
+private fun ReleaseDto.toAlbumDetail() = AlbumDetail(
+    title = title.orEmpty().ifBlank { "Untitled" },
+    artist = artistCredit.orEmpty().toArtistName(),
+    year = date?.take(4)?.takeIf { it.isNotBlank() },
+    tracks = media.orEmpty()
+        .flatMap { it.tracks.orEmpty() }
+        .mapIndexed { index, track ->
+            Track(
+                number = track.position ?: (index + 1),
+                title = track.title.orEmpty(),
+                lengthSeconds = track.length?.div(1000)
+            )
+        }
+)
+
+private fun List<ArtistCreditDto>.toArtistName(): String =
+    joinToString("") { it.name + (it.joinPhrase ?: "") }.ifBlank { "Unknown artist" }
