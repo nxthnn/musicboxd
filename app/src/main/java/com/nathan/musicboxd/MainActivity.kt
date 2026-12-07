@@ -9,12 +9,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.nathan.musicboxd.ui.navigation.AppNavGraph
+import com.nathan.musicboxd.ui.theme.MusicboxdTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            MusicboxdTheme {
                 Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                     AppNavGraph()
                 }
